@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}管理员登录 - DataHalo{% endblock %}
+{% block content %}
+<article>
+    <header>
+        <h2>管理员登录</h2>
+    </header>
+    {% if error %}
+    <p class="flash-error">{{ error }}</p>
+    {% endif %}
+
+    {% if has_password %}
+    <form method="post" action="/admin/login">
+        <label for="username">用户名</label>
+        <input type="text" id="username" name="username" required autofocus>
+        <label for="password">密码</label>
+        <input type="password" id="password" name="password" required>
+        <button type="submit">登录</button>
+    </form>
+    {% else %}
+    <form method="post" action="/admin/login">
+        <label for="admin_key">管理密钥</label>
+        <input type="password" id="admin_key" name="admin_key" placeholder="sk_admin_..." required autofocus>
+        <button type="submit">使用密钥登录</button>
+    </form>
+    {% endif %}
+</article>
+{% endblock %}

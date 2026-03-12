@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}下载文件 - DataHalo{% endblock %}
+{% block content %}
+<h2>文件下载</h2>
+
+{% if error %}
+<p class="flash-error">{{ error }}</p>
+{% endif %}
+
+{% if not authenticated %}
+<article>
+    <header>请输入 API Key 以访问下载功能</header>
+    <form method="post" action="/web/download/verify-key">
+        <label for="api_key">API Key</label>
+        <input type="password" id="api_key" name="api_key" placeholder="sk_download_..." required>
+        <button type="submit">验证并进入</button>
+    </form>
+</article>
+{% else %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+    <form method="get" action="/web/download" class="filter-form" style="flex:1; margin-right:1rem; margin-bottom:0">
+        <div class="grid">
+            <div>
+                <label for="filter-category">分类筛选</label>
+                <select id="filter-category" name="category" onchange="onCategoryFilterChange(this)">
+                    <option value="">全部分类</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.identifier }}"
+                            data-has-period="{{ cat.has_period }}"
+                            {{ 'selected' if selected_category == cat.identifier else '' }}>
+                        {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div id="period-filter-wrap" style="{{ '' if selected_cat_obj and selected_cat_obj.has_period else 'display:none' }}">
+                <label for="filter-period">时段筛选</label>
+                <select id="filter-period" name="period">
+                    <option value="" {{ 'selected' if not selected_period else '' }}>全部</option>
+                    <option value="mor" {{ 'selected' if selected_period == 'mor' else '' }}>上午榜(mor)</option>
+                    <option value="aft" {{ 'selected' if selected_period == 'aft' else '' }}>下午榜(aft)</option>
+                </select>
+            </div>
+            <div style="align-self: end">
+                <button type="submit">筛选</button>
+            </div>
+        </div>
+    </form>
+    <form method="post" action="/web/download/logout" style="margin-bottom:0; align-self:end">
+        <button type="submit" class="secondary outline" style="white-space:nowrap">退出认证</button>
+    </form>
+</div>
+
+<p>共 {{ total }} 个文件</p>
+
+<form id="batch-form" method="post" action="/web/download/batch">
+    <input type="hidden" name="file_ids" id="batch-file-ids" value="">
+    <input type="hidden" name="category" value="{{ selected_category or '' }}">
+    <input type="hidden" name="period" value="{{ selected_period or '' }}">
+    <input type="hidden" name="mode" id="batch-mode" value="selected">
+
+    <figure>
+    <table>
+        <thead>
+            <tr>
+                <th><input type="checkbox" id="select-all" onchange="toggleSelectAll(this)"></th>
+                <th>文件名</th>
+                <th>分类</th>
+                {% if selected_cat_obj and selected_cat_obj.has_period %}
+                <th>时段</th>
+                {% endif %}
+                <th>日期</th>
+                <th>大小</th>
+                <th>上传时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for f in files %}
+            <tr>
+                <td><input type="checkbox" class="file-checkbox" value="{{ f.id }}"></td>
+                <td>{{ f.filename }}</td>
+                <td>{{ f.category_name }}</td>
+                {% if selected_cat_obj and selected_cat_obj.has_period %}
+                <td>
+                    {% if f.period == 'mor' %}上午
+                    {% elif f.period == 'aft' %}下午
+                    {% else %}-{% endif %}
+                </td>
+                {% endif %}
+                <td>{{ f.file_date }}</td>
+                <td>{{ (f.file_size / 1024)|round(1) }} KB</td>
+                <td>{{ f.uploaded_at[:16] if f.uploaded_at else '-' }}</td>
+                <td><a href="/web/download/{{ f.id }}">下载</a></td>
+            </tr>
+            {% endfor %}
+            {% if not files %}
+            <tr><td colspan="8">暂无文件</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+    </figure>
+
+    {% if files %}
+    <div class="grid">
+        <button type="button" onclick="downloadSelected()">下载选中</button>
+        {% if selected_category %}
+        <button type="button" onclick="downloadAll()">下载本分类全部</button>
+        <button type="button" onclick="downloadLatest()">下载本分类最新</button>
+        {% endif %}
+    </div>
+    {% endif %}
+</form>
+
+{% if total_pages > 1 %}
+<nav>
+    <ul>
+        {% if page > 1 %}
+        <li><a href="/web/download?category={{ selected_category or '' }}&period={{ selected_period or '' }}&page={{ page - 1 }}">上一页</a></li>
+        {% endif %}
+        <li>第 {{ page }} / {{ total_pages }} 页</li>
+        {% if page < total_pages %}
+        <li><a href="/web/download?category={{ selected_category or '' }}&period={{ selected_period or '' }}&page={{ page + 1 }}">下一页</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function onCategoryFilterChange(select) {
+    var option = select.options[select.selectedIndex];
+    var hasPeriod = option.getAttribute('data-has-period') === 'True';
+    var wrap = document.getElementById('period-filter-wrap');
+    if (wrap) {
+        wrap.style.display = hasPeriod ? '' : 'none';
+        if (!hasPeriod) {
+            document.getElementById('filter-period').value = '';
+        }
+    }
+}
+
+function toggleSelectAll(master) {
+    var checkboxes = document.querySelectorAll('.file-checkbox');
+    checkboxes.forEach(function(cb) { cb.checked = master.checked; });
+}
+
+function getSelectedIds() {
+    var checkboxes = document.querySelectorAll('.file-checkbox:checked');
+    return Array.from(checkboxes).map(function(cb) { return cb.value; });
+}
+
+function downloadSelected() {
+    var ids = getSelectedIds();
+    if (ids.length === 0) {
+        alert('请至少选择一个文件');
+        return;
+    }
+    document.getElementById('batch-file-ids').value = ids.join(',');
+    document.getElementById('batch-mode').value = 'selected';
+    document.getElementById('batch-form').submit();
+}
+
+function downloadAll() {
+    document.getElementById('batch-mode').value = 'all';
+    document.getElementById('batch-form').submit();
+}
+
+function downloadLatest() {
+    document.getElementById('batch-mode').value = 'latest';
+    document.getElementById('batch-form').submit();
+}
+</script>
+{% endblock %}

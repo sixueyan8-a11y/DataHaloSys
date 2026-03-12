@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}API Key 管理 - DataHalo{% endblock %}
+{% block content %}
+<hgroup>
+    <h2>API Key 管理</h2>
+    <p><a href="/admin/dashboard">返回面板</a></p>
+</hgroup>
+
+{% if message %}
+<article class="flash-success">{{ message }}</article>
+{% endif %}
+
+{% if new_admin_key %}
+<article style="border: 2px solid var(--pico-color-red-500); padding: 1rem;">
+    <header><strong>管理密钥已生成 - 请立即保存！</strong></header>
+    <p>初始密码已删除，以后请使用此密钥登录。此密钥仅显示一次：</p>
+    <div style="display:flex; align-items:center; gap:8px;">
+        <code id="new-admin-key-text" style="word-break: break-all; flex:1; padding:8px; background: var(--pico-background-color);">{{ new_admin_key }}</code>
+        <button type="button" onclick="copyText('new-admin-key-text')" class="outline" style="padding:6px 16px; white-space:nowrap;">复制</button>
+    </div>
+    <small id="copy-feedback-admin" style="color:green; display:none;">已复制到剪贴板</small>
+</article>
+{% endif %}
+
+{% if new_key %}
+<article style="border: 2px solid var(--pico-color-red-500); padding: 1rem;">
+    <header><strong>新密钥已生成 - 请立即保存！</strong></header>
+    <p>此密钥仅显示一次，关闭页面后将无法再次查看：</p>
+    <div style="display:flex; align-items:center; gap:8px;">
+        <code id="new-key-text" style="word-break: break-all; flex:1; padding:8px; background: var(--pico-background-color);">{{ new_key }}</code>
+        <button type="button" onclick="copyText('new-key-text')" class="outline" style="padding:6px 16px; white-space:nowrap;">复制</button>
+    </div>
+    <small id="copy-feedback-key" style="color:green; display:none;">已复制到剪贴板</small>
+</article>
+{% endif %}
+
+<details>
+    <summary role="button" class="outline">生成新密钥</summary>
+    <form method="post" action="/admin/api-keys">
+        <label for="key_type">密钥类型</label>
+        <select id="key_type" name="key_type" required>
+            <option value="upload">上传密钥 (sk_upload_)</option>
+            <option value="download">下载密钥 (sk_download_)</option>
+        </select>
+        <label for="label">备注标签 <small>(可选)</small></label>
+        <input type="text" id="label" name="label" placeholder="如：OpenClaw自动化">
+        <button type="submit">生成密钥</button>
+    </form>
+</details>
+
+<details>
+    <summary role="button" class="outline secondary">生成管理密钥</summary>
+    <p><strong>注意：</strong>生成管理密钥后，初始密码将被删除，以后只能使用管理密钥登录。</p>
+    {% if admin.admin_key_prefix %}
+    <p>当前管理密钥前缀：<code>{{ admin.admin_key_prefix }}...</code></p>
+    {% endif %}
+    <form method="post" action="/admin/generate-admin-key"
+          onsubmit="return confirm('确认生成管理密钥？生成后初始密码将被删除，只能使用密钥登录。')">
+        <button type="submit" class="contrast">生成管理密钥</button>
+    </form>
+</details>
+
+<figure>
+<table>
+    <thead>
+        <tr>
+            <th>前缀</th>
+            <th>类型</th>
+            <th>备注</th>
+            <th>状态</th>
+            <th>创建时间</th>
+            <th>最后使用</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for key in keys %}
+        <tr>
+            <td><code>{{ key.key_prefix }}...</code></td>
+            <td>
+                {% if key.key_type == 'upload' %}
+                <mark>上传</mark>
+                {% elif key.key_type == 'download' %}
+                <mark class="secondary">下载</mark>
+                {% else %}
+                {{ key.key_type }}
+                {% endif %}
+            </td>
+            <td>{{ key.label or "-" }}</td>
+            <td>
+                {% if key.is_active %}
+                <mark>活跃</mark>
+                {% else %}
+                <span>已禁用</span>
+                {% endif %}
+            </td>
+            <td>{{ key.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ key.last_used_at.strftime('%Y-%m-%d %H:%M') if key.last_used_at else "从未" }}</td>
+            <td>
+                {% if key.is_active %}
+                <form method="post" action="/admin/api-keys/{{ key.id }}/disable" style="display:inline"
+                      onsubmit="return confirm('确认禁用此密钥？')">
+                    <button type="submit" class="outline contrast" style="padding:2px 8px">禁用</button>
+                </form>
+                {% else %}
+                <small>已禁用</small>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        {% if not keys %}
+        <tr><td colspan="7">暂无 API Key</td></tr>
+        {% endif %}
+    </tbody>
+</table>
+</figure>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyText(elementId) {
+    var text = document.getElementById(elementId).textContent;
+    navigator.clipboard.writeText(text).then(function() {
+        // Find the closest feedback element
+        var el = document.getElementById(elementId);
+        var feedback = el.parentElement.nextElementSibling;
+        if (feedback) {
+            feedback.style.display = 'inline';
+            setTimeout(function() { feedback.style.display = 'none'; }, 2000);
+        }
+    });
+}
+</script>
+{% endblock %}

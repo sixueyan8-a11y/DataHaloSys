@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}分类管理 - DataHalo{% endblock %}
+{% block content %}
+<hgroup>
+    <h2>分类管理</h2>
+    <p><a href="/admin/dashboard">返回面板</a></p>
+</hgroup>
+
+{% if message %}
+<article class="flash-success">{{ message }}</article>
+{% endif %}
+{% if error %}
+<article class="flash-error">{{ error }}</article>
+{% endif %}
+
+<p><a href="/admin/categories/new" role="button">+ 新建分类</a></p>
+
+<figure>
+<table>
+    <thead>
+        <tr>
+            <th>名称</th>
+            <th>标识</th>
+            <th>命名规则</th>
+            <th>正则表达式</th>
+            <th>预设</th>
+            <th>状态</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for cat in categories %}
+        <tr>
+            <td>{{ cat.name }}</td>
+            <td><code>{{ cat.identifier }}</code></td>
+            <td>{{ cat.naming_template }}</td>
+            <td><code>{{ cat.filename_regex }}</code></td>
+            <td>{{ "是" if cat.is_preset else "否" }}</td>
+            <td>
+                {% if cat.is_enabled %}
+                <mark>启用</mark>
+                {% else %}
+                <span>禁用</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="/admin/categories/{{ cat.id }}/edit">编辑</a>
+                <form method="post" action="/admin/categories/{{ cat.id }}/toggle" style="display:inline">
+                    <button type="submit" class="outline secondary" style="padding:2px 8px">
+                        {{ "禁用" if cat.is_enabled else "启用" }}
+                    </button>
+                </form>
+                {% if not cat.is_preset %}
+                <form method="post" action="/admin/categories/{{ cat.id }}/delete" style="display:inline"
+                      onsubmit="return confirm('确认删除此分类？')">
+                    <button type="submit" class="outline contrast" style="padding:2px 8px">删除</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</figure>
+{% endblock %}

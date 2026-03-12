@@ -1,0 +1,40 @@
+{% if files %}
+<table>
+    <thead>
+        <tr>
+            <th><input type="checkbox" id="select-all" onchange="toggleSelectAll(this)"></th>
+            <th>文件名</th>
+            <th>分类</th>
+            {% if show_period %}
+            <th>时段</th>
+            {% endif %}
+            <th>日期</th>
+            <th>大小</th>
+            <th>上传时间</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for f in files %}
+        <tr>
+            <td><input type="checkbox" class="file-checkbox" value="{{ f.id }}"></td>
+            <td>{{ f.filename }}</td>
+            <td>{{ f.category_name }}</td>
+            {% if show_period %}
+            <td>
+                {% if f.period == 'mor' %}上午
+                {% elif f.period == 'aft' %}下午
+                {% else %}-{% endif %}
+            </td>
+            {% endif %}
+            <td>{{ f.file_date }}</td>
+            <td>{{ (f.file_size / 1024)|round(1) }} KB</td>
+            <td>{{ f.uploaded_at[:16] if f.uploaded_at else '-' }}</td>
+            <td><a href="/web/download/{{ f.id }}">下载</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>暂无文件</p>
+{% endif %}

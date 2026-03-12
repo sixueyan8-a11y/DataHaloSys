@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}统计面板 - DataHalo{% endblock %}
+{% block content %}
+<hgroup>
+    <h2>统计面板</h2>
+    <p>欢迎，{{ admin.username }}
+        <form method="post" action="/admin/logout" style="display:inline">
+            <button type="submit" class="outline secondary" style="padding:4px 12px;margin-left:8px">登出</button>
+        </form>
+    </p>
+</hgroup>
+
+<div class="grid">
+    {% for stat in stats %}
+    <article>
+        <header>
+            <strong>{{ stat.name }}</strong>
+            <small>({{ stat.identifier }})</small>
+            {% if not stat.is_enabled %}
+            <mark>已禁用</mark>
+            {% endif %}
+        </header>
+        <p>文件数量: <strong>{{ stat.file_count }}</strong></p>
+        <p>最后上传:
+            {% if stat.last_upload %}
+            {{ stat.last_upload.strftime('%Y-%m-%d %H:%M') }}
+            {% else %}
+            暂无
+            {% endif %}
+        </p>
+        {% if stat.period_distribution is defined and stat.period_distribution %}
+        <p>时段分布:</p>
+        <ul>
+            <li>上午榜(mor): {{ stat.period_distribution.mor }}</li>
+            <li>下午榜(aft): {{ stat.period_distribution.aft }}</li>
+        </ul>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+
+<nav>
+    <ul>
+        <li><a href="/admin/categories" role="button">分类管理</a></li>
+        <li><a href="/admin/api-keys" role="button">API Key 管理</a></li>
+        <li><a href="/admin/change-password" role="button" class="outline">修改密码</a></li>
+    </ul>
+</nav>
+{% endblock %}

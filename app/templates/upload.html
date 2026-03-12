@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}上传文件 - DataHalo{% endblock %}
+{% block content %}
+<h2>上传文件</h2>
+
+<article>
+    <form method="post" action="/web/upload" enctype="multipart/form-data">
+        <label for="file">选择文件 <small>(.md)</small></label>
+        <input type="file" id="file" name="file" accept=".md" required>
+
+        <label for="category">选择分类</label>
+        <select id="category" name="category" required onchange="showAutoName()">
+            <option value="">-- 请选择分类 --</option>
+            {% for cat in categories %}
+            <option value="{{ cat.identifier }}"
+                    data-template="{{ cat.naming_template }}"
+                    data-has-period="{{ cat.has_period }}">
+                {{ cat.name }} ({{ cat.identifier }})
+            </option>
+            {% endfor %}
+        </select>
+        <small id="category-hint"></small>
+
+        <label for="api_key">上传密钥 (API Key)</label>
+        <input type="password" id="api_key" name="api_key" required placeholder="sk_upload_...">
+
+        <button type="submit">上传文件</button>
+    </form>
+</article>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showAutoName() {
+    var select = document.getElementById('category');
+    var hint = document.getElementById('category-hint');
+    var option = select.options[select.selectedIndex];
+
+    if (!option || !option.value) {
+        hint.textContent = '';
+        return;
+    }
+
+    var template = option.getAttribute('data-template');
+    var hasPeriod = option.getAttribute('data-has-period') === 'True';
+    var today = new Date();
+    var dateStr = today.getFullYear().toString() +
+        ('0' + (today.getMonth() + 1)).slice(-2) +
+        ('0' + today.getDate()).slice(-2) +
+        ('0' + today.getHours()).slice(-2) +
+        ('0' + today.getMinutes()).slice(-2);
+
+    var filename;
+    if (hasPeriod) {
+        var period = today.getHours() < 12 ? 'mor' : 'aft';
+        filename = template.replace('{date}', dateStr).replace('{period}', period);
+    } else {
+        filename = template.replace('{date}', dateStr);
+    }
+    hint.textContent = '将自动命名为: ' + filename;
+}
+</script>
+{% endblock %}

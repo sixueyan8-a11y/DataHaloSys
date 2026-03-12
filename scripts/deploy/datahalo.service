@@ -1,0 +1,23 @@
+[Unit]
+Description=DataHalo - Financial Data Markdown Management Platform
+After=network.target
+
+[Service]
+Type=simple
+User=datahalo
+Group=datahalo
+WorkingDirectory=/opt/datahalo
+ExecStart=/opt/datahalo/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=always
+RestartSec=5
+EnvironmentFile=/opt/datahalo/.env
+
+# Security hardening
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/data/datahalo
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
